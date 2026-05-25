@@ -174,9 +174,24 @@
         document.getElementById('urlInput').addEventListener('keydown', e => {
             if (e.key === 'Enter') doExtract();
         });
-        document.getElementById('buyBtn').addEventListener('click', e => {
+        document.getElementById('buyBtn').addEventListener('click', async e => {
             e.preventDefault();
-            alert('Payment coming soon! Contact us to get early access.');
+            const btn = e.target;
+            btn.textContent = 'Redirecting...';
+            btn.style.opacity = '0.7';
+            try {
+                const res = await fetch('/api/create-checkout', {method: 'POST'});
+                const data = await res.json();
+                if (data.url) {
+                    window.location.href = data.url;
+                } else {
+                    alert(data.message || 'Payment not available yet. Check back soon!');
+                }
+            } catch (err) {
+                alert('Payment coming soon! Contact us to get early access.');
+            }
+            btn.textContent = 'Get Pro — €9/mo';
+            btn.style.opacity = '1';
         });
     </script>
 </body>
