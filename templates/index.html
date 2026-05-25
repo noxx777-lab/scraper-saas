@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebExtract — Extract structured data from any URL</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f1117; color: #e1e4e8; min-height: 100vh; }
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        h1 { font-size: 2rem; margin-bottom: 8px; }
+        .subtitle { color: #8b949e; margin-bottom: 32px; }
+        .input-group { display: flex; gap: 12px; margin-bottom: 24px; }
+        input[type="url"] { flex: 1; padding: 14px 18px; font-size: 1rem; background: #161b22; border: 1px solid #30363d; border-radius: 8px; color: #e1e4e8; outline: none; }
+        input[type="url"]:focus { border-color: #58a6ff; }
+        button { padding: 14px 28px; font-size: 1rem; background: #238636; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        button:hover { background: #2ea043; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .result { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; display: none; }
+        .result.visible { display: block; }
+        .result h2 { font-size: 1.3rem; margin-bottom: 12px; color: #58a6ff; }
+        .meta { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; }
+        .meta-item { font-size: 0.85rem; color: #8b949e; }
+        .meta-item strong { color: #e1e4e8; }
+        .section { margin-top: 20px; }
+        .section h3 { font-size: 0.95rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+        .text-content { background: #0d1117; border-radius: 6px; padding: 16px; max-height: 300px; overflow-y: auto; font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap; }
+        .links-list, .images-list, .headings-list { list-style: none; }
+        .links-list li, .headings-list li { padding: 6px 0; border-bottom: 1px solid #21262d; font-size: 0.9rem; }
+        .links-list li a { color: #58a6ff; text-decoration: none; }
+        .links-list li a:hover { text-decoration: underline; }
+        .internal-badge { font-size: 0.7rem; background: #1f6feb22; color: #58a6ff; padding: 2px 6px; border-radius: 4px; margin-left: 8px; }
+        .error { color: #f85149; background: #f8514911; border: 1px solid #f8514922; border-radius: 8px; padding: 16px; margin-top: 16px; }
+        .loading { text-align: center; padding: 32px; color: #8b949e; }
+        .pricing-box { background: linear-gradient(135deg, #1a1f2e, #161b22); border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-top: 40px; text-align: center; }
+        .pricing-box h2 { color: #e1e4e8; margin-bottom: 8px; }
+        .pricing-box .price { font-size: 2.5rem; font-weight: 700; color: #58a6ff; }
+        .pricing-box .cta { display: inline-block; margin-top: 16px; padding: 14px 36px; background: #238636; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 1.1rem; }
+        .pricing-box .cta:hover { background: #2ea043; }
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 24px; }
+        .feature { text-align: center; padding: 16px; }
+        .feature .icon { font-size: 1.5rem; margin-bottom: 8px; }
+        .feature h4 { font-size: 0.95rem; color: #e1e4e8; margin-bottom: 4px; }
+        .feature p { font-size: 0.8rem; color: #8b949e; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 WebExtract</h1>
+        <p class="subtitle">Extract structured data from any URL — titles, text, links, images, metadata. Try it free.</p>
+
+        <div class="input-group">
+            <input type="url" id="urlInput" placeholder="https://example.com" autofocus>
+            <button id="extractBtn" onclick="doExtract()">Extract</button>
+        </div>
+
+        <div id="loading" class="loading" style="display:none;">Extracting...</div>
+        <div id="error" class="error" style="display:none;"></div>
+
+        <div id="result" class="result">
+            <h2 id="resultTitle"></h2>
+            <div class="meta">
+                <span class="meta-item">Text: <strong id="metaTextLen">-</strong></span>
+                <span class="meta-item">Links: <strong id="metaLinks">-</strong></span>
+                <span class="meta-item">Images: <strong id="metaImages">-</strong></span>
+            </div>
+            <div class="section" id="descSection" style="display:none;">
+                <h3>Description</h3>
+                <p id="resultDesc" style="color:#8b949e;"></p>
+            </div>
+            <div class="section" id="textSection" style="display:none;">
+                <h3>Extracted Text</h3>
+                <div class="text-content" id="resultText"></div>
+            </div>
+            <div class="section" id="linksSection" style="display:none;">
+                <h3>Links</h3>
+                <ul class="links-list" id="resultLinks"></ul>
+            </div>
+            <div class="section" id="headingsSection" style="display:none;">
+                <h3>Headings</h3>
+                <ul class="headings-list" id="resultHeadings"></ul>
+            </div>
+        </div>
+
+        <div class="pricing-box">
+            <h2>Ready for more?</h2>
+            <div class="price">€9<span style="font-size:1rem;color:#8b949e;">/month</span></div>
+            <p style="color:#8b949e;margin-top:8px;">Unlimited extractions • API access • Custom selectors • Batch processing</p>
+            <a href="#" class="cta" id="buyBtn">Get Pro — €9/mo</a>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <div class="icon">📄</div>
+                <h4>Full Text Extraction</h4>
+                <p>Clean, readable text from any webpage</p>
+            </div>
+            <div class="feature">
+                <div class="icon">🔗</div>
+                <h4>Link Discovery</h4>
+                <p>All links with internal/external labels</p>
+            </div>
+            <div class="feature">
+                <div class="icon">🖼️</div>
+                <h4>Image Catalog</h4>
+                <p>All images with alt text and sources</p>
+            </div>
+            <div class="feature">
+                <div class="icon">🏷️</div>
+                <h4>OpenGraph & Meta</h4>
+                <p>Social preview data, canonical URLs</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function doExtract() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) return;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').classList.remove('visible');
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('extractBtn').disabled = true;
+
+            try {
+                const res = await fetch('/api/extract', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url})
+                });
+                const data = await res.json();
+
+                if (data.error) {
+                    document.getElementById('error').textContent = '⚠ ' + data.error;
+                    document.getElementById('error').style.display = 'block';
+                } else {
+                    document.getElementById('result').classList.add('visible');
+                    document.getElementById('resultTitle').textContent = data.title || '(No title)';
+                    document.getElementById('metaTextLen').textContent = data.text_length?.toLocaleString() || '0';
+                    document.getElementById('metaLinks').textContent = data.links_count || '0';
+                    document.getElementById('metaImages').textContent = data.images_count || '0';
+
+                    if (data.description) {
+                        document.getElementById('descSection').style.display = 'block';
+                        document.getElementById('resultDesc').textContent = data.description;
+                    }
+                    if (data.text) {
+                        document.getElementById('textSection').style.display = 'block';
+                        document.getElementById('resultText').textContent = data.text;
+                    }
+                    if (data.links?.length) {
+                        document.getElementById('linksSection').style.display = 'block';
+                        document.getElementById('resultLinks').innerHTML = data.links.slice(0, 30).map(l =>
+                            `<li><a href="${l.url}" target="_blank">${l.text || l.url}</a>${l.internal ? '<span class="internal-badge">internal</span>' : ''}</li>`
+                        ).join('');
+                    }
+                    if (data.headings?.length) {
+                        document.getElementById('headingsSection').style.display = 'block';
+                        document.getElementById('resultHeadings').innerHTML = data.headings.slice(0, 20).map(h =>
+                            `<li style="padding-left:${(h.level-1)*16}px">${'#'.repeat(h.level)} ${h.text}</li>`
+                        ).join('');
+                    }
+                }
+            } catch (e) {
+                document.getElementById('error').textContent = '⚠ Connection error';
+                document.getElementById('error').style.display = 'block';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('extractBtn').disabled = false;
+            }
+        }
+
+        document.getElementById('urlInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') doExtract();
+        });
+        document.getElementById('buyBtn').addEventListener('click', e => {
+            e.preventDefault();
+            alert('Payment coming soon! Contact us to get early access.');
+        });
+    </script>
+</body>
+</html>
