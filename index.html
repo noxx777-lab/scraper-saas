@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebExtract — Turn Any URL Into Structured Data</title>
+<meta name="description" content="Extract titles, text, links, images, headings, and OG metadata from any webpage. Clean JSON API + dashboard. No scraper to maintain.">
+<meta property="og:title" content="WebExtract — URL to Structured Data API">
+<meta property="og:description" content="One API call. Clean JSON. No scraper maintenance.">
+<meta property="og:type" content="website">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --border: #1e1e2e;
+  --text: #cdd6f4;
+  --subtext: #a6adc8;
+  --accent: #89b4fa;
+  --green: #a6e3a1;
+  --yellow: #f9e2af;
+  --red: #f38ba8;
+  --radius: 12px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+nav {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 0; border-bottom: 1px solid var(--border);
+}
+.logo { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a { color: var(--subtext); text-decoration: none; font-size: 0.9rem; }
+.nav-links a:hover { color: var(--text); }
+.hero { padding: 80px 0 60px; text-align: center; }
+.hero h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.15; margin-bottom: 16px; background: linear-gradient(135deg, var(--accent), #cba6f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p { font-size: 1.15rem; color: var(--subtext); max-width: 600px; margin: 0 auto 32px; }
+.cta-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  display: inline-block; padding: 12px 28px; border-radius: 8px;
+  font-weight: 600; font-size: 0.95rem; text-decoration: none; cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary { background: var(--accent); color: var(--bg); }
+.btn-primary:hover { background: #b4c9fb; transform: translateY(-1px); }
+.btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { border-color: var(--accent); }
+.demo-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; margin: 40px 0;
+}
+.demo-box h3 { font-size: 1rem; margin-bottom: 12px; color: var(--subtext); }
+.url-bar {
+  display: flex; gap: 10px; margin-bottom: 16px;
+}
+.url-bar input {
+  flex: 1; padding: 12px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg);
+  color: var(--text); font-size: 0.95rem; font-family: monospace;
+}
+.url-bar input:focus { outline: none; border-color: var(--accent); }
+.url-bar button {
+  padding: 12px 24px; border-radius: 8px; border: none;
+  background: var(--accent); color: var(--bg); font-weight: 600;
+  cursor: pointer; font-size: 0.9rem;
+}
+.result-box {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px; min-height: 120px;
+  font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.82rem;
+  white-space: pre-wrap; max-height: 300px; overflow-y: auto;
+  color: var(--subtext);
+}
+.result-box .key { color: var(--accent); }
+.result-box .str { color: var(--green); }
+.result-box .num { color: var(--yellow); }
+.features { padding: 60px 0; }
+.features h2 { text-align: center; font-size: 1.8rem; margin-bottom: 40px; }
+.feature-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.feature-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px;
+}
+.feature-card .icon { font-size: 1.5rem; margin-bottom: 12px; }
+.feature-card h3 { font-size: 1rem; margin-bottom: 8px; }
+.feature-card p { font-size: 0.88rem; color: var(--subtext); }
+.pricing { padding: 60px 0; text-align: center; }
+.pricing h2 { font-size: 1.8rem; margin-bottom: 40px; }
+.pricing-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px; max-width: 860px; margin: 0 auto;
+}
+.pricing-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 32px 24px; text-align: left;
+}
+.pricing-card.featured { border-color: var(--accent); }
+.pricing-card .plan { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--subtext); margin-bottom: 8px; }
+.pricing-card .price { font-size: 2rem; font-weight: 800; margin-bottom: 4px; }
+.pricing-card .price span { font-size: 0.9rem; color: var(--subtext); }
+.pricing-card ul { list-style: none; margin-top: 16px; }
+.pricing-card li { padding: 6px 0; font-size: 0.88rem; color: var(--subtext); }
+.pricing-card li::before { content: '✓ '; color: var(--green); }
+.api-section { padding: 60px 0; }
+.api-section h2 { text-align: center; font-size: 1.8rem; margin-bottom: 20px; }
+.api-section .code-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; overflow-x: auto;
+  font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.85rem;
+  max-width: 700px; margin: 0 auto;
+}
+.tag { color: var(--red); }
+.comment { color: #6c7086; }
+footer {
+  border-top: 1px solid var(--border); padding: 40px 0;
+  text-align: center; color: var(--subtext); font-size: 0.85rem;
+}
+@media (max-width: 600px) {
+  .hero h1 { font-size: 2rem; }
+  .nav-links { display: none; }
+}
+
+/* Pain point section */
+.pain-points { padding: 40px 0 60px; }
+.pain-points h2 { text-align: center; font-size: 1.8rem; margin-bottom: 32px; }
+.pain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 20px; }
+.pain-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
+.pain-card h3 { color: var(--red); margin-bottom: 8px; font-size: 1rem; }
+.pain-card p { color: var(--subtext); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <nav>
+    <div class="logo">⚡ WebExtract</div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#api">API</a>
+      <a href="#demo">Demo</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <h1>Turn Any URL Into Structured&nbsp;Data</h1>
+    <p>One API call extracts titles, text, links, images, headings, and OpenGraph metadata. No scraper to build, no parser to maintain. Clean JSON, every time.</p>
+    <div class="cta-group">
+      <a href="#demo" class="btn btn-primary">Try It Live</a>
+      <a href="#pricing" class="btn btn-secondary">View Pricing</a>
+    </div>
+  </section>
+
+  <!-- Pain Points -->
+  <section class="pain-points">
+    <h2>Stop Wasting Time on Scrapers</h2>
+    <div class="pain-grid">
+      <div class="pain-card">
+        <h3>🔧 Scraper Fatigue Is Real</h3>
+        <p>You've written the same BeautifulSoup script for the 20th time. Every site has different markup, and every redesign breaks your parser. You're a developer, not a scraper maintenance bot.</p>
+      </div>
+      <div class="pain-card">
+        <h3>💸 Enterprise Tools Cost Thousands</h3>
+        <p>ScrapingBee, Apify, Diffbot — they're powerful but priced for enterprises with VC funding. You're bootstrapped and need something that doesn't eat your runway before you've launched.</p>
+      </div>
+      <div class="pain-card">
+        <h3>🚫 Your Non-Technical Team Is Stuck</h3>
+        <p>Your marketing team needs competitor data. Your sales team wants lead enrichment. They ask you to "just pull the data from the site" — and you become the bottleneck. Give them a tool they can actually use.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Demo -->
+  <section id="demo" class="demo-box">
+    <h3>🔬 Live Demo — Try It Now</h3>
+    <div class="url-bar">
+      <input type="url" id="demoUrl" placeholder="https://example.com" value="https://news.ycombinator.com">
+      <button onclick="runDemo()" id="demoBtn">Extract →</button>
+    </div>
+    <div class="result-box" id="demoResult">Enter a URL and click <strong>Extract</strong> to see structured data in real time.</div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="features">
+    <h2>Everything You Extract, Structured</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="icon">📝</div>
+        <h3>Title & Description</h3>
+        <p>Page title and meta description extracted instantly. Perfect for link previews and SEO audits.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📄</div>
+        <h3>Full Text Content</h3>
+        <p>Clean, readable text extracted from any page. No HTML cruft, no scripts — just the content.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🔗</div>
+        <h3>All Links</h3>
+        <p>Every link on the page with text and href. Use it for crawling, link checking, or competitive analysis.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🖼️</div>
+        <h3>Images</h3>
+        <p>Every image with src and alt text. Build image scrapers, check alt tag coverage, or archive media.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📑</div>
+        <h3>Heading Hierarchy</h3>
+        <p>h1 through h6 extracted with level and text. Understand content structure at a glance.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🏷️</div>
+        <h3>OpenGraph Metadata</h3>
+        <p>og:title, og:description, og:image, og:type — everything social platforms and Slack use for rich previews.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing" class="pricing">
+    <h2>Simple, Transparent Pricing</h2>
+    <div class="pricing-grid">
+      <div class="pricing-card">
+        <div class="plan">Basic</div>
+        <div class="price">Free</div>
+        <ul>
+          <li>100 extractions / month</li>
+          <li>All data fields</li>
+          <li>JSON API access</li>
+          <li>Community support</li>
+        </ul>
+      </div>
+      <div class="pricing-card featured">
+        <div class="plan">Pro</div>
+        <div class="price">€9<span>/month</span></div>
+        <ul>
+          <li>10,000 extractions / month</li>
+          <li>All data fields</li>
+          <li>Faster responses</li>
+          <li>Email support</li>
+          <li>Bulk extraction</li>
+        </ul>
+      </div>
+      <div class="pricing-card">
+        <div class="plan">Agency</div>
+        <div class="price">€29<span>/month</span></div>
+        <ul>
+          <li>100,000 extractions / month</li>
+          <li>Priority processing</li>
+          <li>Custom webhooks</li>
+          <li>Dedicated support</li>
+          <li>SLA guarantee</li>
+          <li>White-label option</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- API -->
+  <section id="api" class="api-section">
+    <h2>One Endpoint. Clean JSON.</h2>
+    <div class="code-block">
+<span class="tag">POST</span> <span class="key">/api/extract</span><br>
+<span class="comment">Content-Type: application/json</span><br><br>
+{<br>
+&nbsp;&nbsp;<span class="str">"url"</span>: <span class="str">"https://example.com"</span><br>
+}<br><br>
+<span class="comment">→ Response:</span><br>
+{<br>
+&nbsp;&nbsp;<span class="str">"url"</span>: <span class="str">"https://example.com"</span>,<br>
+&nbsp;&nbsp;<span class="str">"title"</span>: <span class="str">"Example Domain"</span>,<br>
+&nbsp;&nbsp;<span class="str">"description"</span>: <span class="str">"..."</span>,<br>
+&nbsp;&nbsp;<span class="str">"text_length"</span>: <span class="num">4027</span>,<br>
+&nbsp;&nbsp;<span class="str">"links_count"</span>: <span class="num">226</span>,<br>
+&nbsp;&nbsp;<span class="str">"images_count"</span>: <span class="num">3</span>,<br>
+&nbsp;&nbsp;<span class="str">"headings"</span>: [...],<br>
+&nbsp;&nbsp;<span class="str">"metadata"</span>: {...}<br>
+}
+    </div>
+  </section>
+
+  <footer>
+    <p>WebExtract — Built by developers tired of writing scrapers. <strong>Launching soon.</strong></p>
+    <p style="margin-top:8px;">Questions? <a href="mailto:hello@webextract.dev" style="color:var(--accent)">hello@webextract.dev</a></p>
+  </footer>
+</div>
+
+<script>
+async function runDemo() {
+  const url = document.getElementById('demoUrl').value.trim();
+  const btn = document.getElementById('demoBtn');
+  const result = document.getElementById('demoResult');
+
+  if (!url) { result.textContent = '⚠️ Please enter a URL.'; return; }
+
+  btn.textContent = 'Extracting…';
+  btn.disabled = true;
+  result.innerHTML = '<span style="color:var(--yellow)">⏳ Fetching and parsing...</span>';
+
+  try {
+    const resp = await fetch('/api/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      result.innerHTML = `<span style="color:var(--red)">Error: ${err.error || resp.status}</span>`;
+    } else {
+      const data = await resp.json();
+      result.innerHTML =
+        `<span class="key">url:</span> <span class="str">${esc(data.url)}</span>\n` +
+        `<span class="key">title:</span> <span class="str">${esc(data.title)}</span>\n` +
+        `<span class="key">description:</span> <span class="str">${esc(data.description || '(none)')}</span>\n` +
+        `<span class="key">text_length:</span> <span class="num">${data.text_length?.toLocaleString()}</span>\n` +
+        `<span class="key">links_count:</span> <span class="num">${data.links_count}</span>\n` +
+        `<span class="key">images_count:</span> <span class="num">${data.images_count}</span>\n` +
+        `<span class="key">headings:</span> <span class="num">${data.headings?.length || 0}</span>\n` +
+        `<span class="key">metadata:</span> ${JSON.stringify(data.metadata, null, 1)}`;
+    }
+  } catch(e) {
+    result.innerHTML = `<span style="color:var(--red)">Demo requires the backend API. The page you're viewing is a static landing page — deploy the backend for live extraction.</span>\n\n<span style="color:var(--subtext)">Expected result for ${esc(url)}:</span>\n<span style="color:var(--green)">✓</span> Would extract title, text, links, images, headings, and OG metadata.`;
+  }
+
+  btn.textContent = 'Extract →';
+  btn.disabled = false;
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
